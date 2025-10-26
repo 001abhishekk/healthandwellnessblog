@@ -1,0 +1,155 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import PostCard from '../../components/PostCard.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { supabase } from '../../lib/supabase';
+
+export async function getStaticPaths() {
+  const { data: categories } = await supabase
+    .from('categories')
+    .select('slug');
+
+  return categories?.map(category => ({
+    params: { slug: category.slug }
+  })) || [];
+}
+
+const { slug } = Astro.params;
+
+const { data: category } = await supabase
+  .from('categories')
+  .select('*')
+  .eq('slug', slug)
+  .maybeSingle();
+
+if (!category) {
+  return Astro.redirect('/');
+}
+
+const { data: posts } = await supabase
+  .from('posts')
+  .select('*, categories(name, slug)')
+  .eq('category_id', category.id)
+  .eq('published', true)
+  .order('created_at', { ascending: false });
+---
+
+<Layout
+  title={`${category.name} Articles | Wellness Hub`}
+  description={category.description}
+>
+  <Header />
+
+  <main>
+    <section class="category-header">
+      <div class="container-narrow">
+        <h1>{category.name}</h1>
+        <p class="category-description">{category.description}</p>
+        <div class="category-meta">
+          <span>{posts?.length || 0} {posts?.length === 1 ? 'article' : 'articles'}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="posts-section">
+      <div class="container">
+        {posts && posts.length > 0 ? (
+          <div class="posts-grid">
+            {posts.map(post => (
+              <PostCard post={post} />
+            ))}
+          </div>
+        ) : (
+          <div class="no-posts">
+            <p>No articles found in this category yet. Check back soon!</p>
+          </div>
+        )}
+      </div>
+    </section>
+
+    <Newsletter />
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  main {
+    flex: 1;
+  }
+
+  .category-header {
+    background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+    color: white;
+    padding: var(--spacing-2xl) 0;
+    text-align: center;
+  }
+
+  .category-header h1 {
+    color: white;
+    margin-bottom: var(--spacing-md);
+    font-size: clamp(2rem, 5vw, 3rem);
+  }
+
+  .category-description {
+    font-size: 1.25rem;
+    line-height: 1.6;
+    margin-bottom: var(--spacing-lg);
+    color: rgba(255, 255, 255, 0.95);
+    max-width: 700px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .category-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-md);
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.9);
+    font-weight: 500;
+  }
+
+  .posts-section {
+    padding: var(--spacing-2xl) 0;
+    background-color: var(--color-background);
+  }
+
+  .posts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+    gap: var(--spacing-xl);
+  }
+
+  .no-posts {
+    text-align: center;
+    padding: var(--spacing-2xl) 0;
+  }
+
+  .no-posts p {
+    font-size: 1.125rem;
+    color: var(--color-text-light);
+  }
+
+  @media (max-width: 768px) {
+    .category-header {
+      padding: var(--spacing-xl) 0;
+    }
+
+    .category-description {
+      font-size: 1.125rem;
+    }
+
+    .posts-section {
+      padding: var(--spacing-xl) 0;
+    }
+
+    .posts-grid {
+      grid-template-columns: 1fr;
+      gap: var(--spacing-lg);
+    }
+  }
+</style>

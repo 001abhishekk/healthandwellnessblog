@@ -1,0 +1,276 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import Newsletter from '../../components/Newsletter.astro';
+import { supabase } from '../../lib/supabase';
+
+export async function getStaticPaths() {
+  const { data: posts } = await supabase
+    .from('posts')
+    .select('slug')
+    .eq('published', true);
+
+  return posts?.map(post => ({
+    params: { slug: post.slug }
+  })) || [];
+}
+
+const { slug } = Astro.params;
+
+const { data: post } = await supabase
+  .from('posts')
+  .select('*, categories(name, slug)')
+  .eq('slug', slug)
+  .eq('published', true)
+  .maybeSingle();
+
+if (!post) {
+  return Astro.redirect('/');
+}
+
+const publishedDate = new Date(post.created_at).toLocaleDateString('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric'
+});
+---
+
+<Layout title={`${post.title} | Wellness Hub`} description={post.excerpt}>
+  <Header />
+
+  <main>
+    <article class="post">
+      <header class="post-header">
+        <div class="container-narrow">
+          {post.categories && (
+            <a href={`/category/${post.categories.slug}`} class="category-badge">
+              {post.categories.name}
+            </a>
+          )}
+          <h1>{post.title}</h1>
+          <div class="post-meta">
+            <span class="author">{post.author}</span>
+            <span class="separator">•</span>
+            <time datetime={post.created_at}>{publishedDate}</time>
+            <span class="separator">•</span>
+            <span class="reading-time">{post.reading_time} min read</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="featured-image">
+        <div class="container-narrow">
+          <img src={post.image_url} alt={post.title} />
+        </div>
+      </div>
+
+      <div class="post-content">
+        <div class="container-narrow">
+          <div class="content" set:html={post.content.replace(/\n/g, '<br />')} />
+        </div>
+      </div>
+    </article>
+
+    <Newsletter />
+  </main>
+
+  <Footer />
+</Layout>
+
+<style>
+  main {
+    flex: 1;
+  }
+
+  .post {
+    background-color: var(--color-background);
+  }
+
+  .post-header {
+    padding: var(--spacing-2xl) 0 var(--spacing-xl);
+    text-align: center;
+  }
+
+  .category-badge {
+    display: inline-block;
+    padding: var(--spacing-xs) var(--spacing-md);
+    background-color: var(--color-primary-light);
+    color: white;
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    border-radius: var(--radius-sm);
+    margin-bottom: var(--spacing-md);
+    transition: var(--transition);
+  }
+
+  .category-badge:hover {
+    background-color: var(--color-primary);
+  }
+
+  .post-header h1 {
+    margin-bottom: var(--spacing-md);
+    line-height: 1.2;
+  }
+
+  .post-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-xs);
+    font-size: 0.875rem;
+    color: var(--color-text-light);
+    flex-wrap: wrap;
+  }
+
+  .post-meta .author {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .post-meta .separator {
+    color: var(--color-border);
+  }
+
+  .featured-image {
+    margin-bottom: var(--spacing-2xl);
+  }
+
+  .featured-image img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    aspect-ratio: 16/9;
+    object-fit: cover;
+  }
+
+  .post-content {
+    padding-bottom: var(--spacing-2xl);
+  }
+
+  .content {
+    font-size: 1.125rem;
+    line-height: 1.8;
+    color: var(--color-text);
+  }
+
+  .content :global(h1),
+  .content :global(h2),
+  .content :global(h3),
+  .content :global(h4),
+  .content :global(h5),
+  .content :global(h6) {
+    font-family: var(--font-serif);
+    font-weight: 700;
+    color: var(--color-text);
+    margin-top: var(--spacing-xl);
+    margin-bottom: var(--spacing-md);
+  }
+
+  .content :global(h2) {
+    font-size: 2rem;
+    border-bottom: 2px solid var(--color-border);
+    padding-bottom: var(--spacing-sm);
+  }
+
+  .content :global(h3) {
+    font-size: 1.5rem;
+    color: var(--color-primary);
+  }
+
+  .content :global(p) {
+    margin-bottom: var(--spacing-lg);
+    line-height: 1.8;
+  }
+
+  .content :global(strong) {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .content :global(em) {
+    font-style: italic;
+  }
+
+  .content :global(ul),
+  .content :global(ol) {
+    margin-bottom: var(--spacing-lg);
+    padding-left: var(--spacing-xl);
+  }
+
+  .content :global(li) {
+    margin-bottom: var(--spacing-sm);
+    line-height: 1.8;
+  }
+
+  .content :global(blockquote) {
+    border-left: 4px solid var(--color-primary);
+    padding-left: var(--spacing-lg);
+    margin: var(--spacing-xl) 0;
+    font-style: italic;
+    color: var(--color-text-light);
+    background-color: var(--color-surface);
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-md);
+  }
+
+  .content :global(code) {
+    background-color: var(--color-surface);
+    padding: 0.125rem 0.375rem;
+    border-radius: var(--radius-sm);
+    font-family: 'Courier New', monospace;
+    font-size: 0.9em;
+  }
+
+  .content :global(pre) {
+    background-color: var(--color-surface);
+    padding: var(--spacing-lg);
+    border-radius: var(--radius-md);
+    overflow-x: auto;
+    margin-bottom: var(--spacing-lg);
+  }
+
+  .content :global(a) {
+    color: var(--color-primary);
+    text-decoration: underline;
+    transition: var(--transition);
+  }
+
+  .content :global(a:hover) {
+    color: var(--color-primary-dark);
+  }
+
+  .content :global(img) {
+    border-radius: var(--radius-md);
+    margin: var(--spacing-xl) 0;
+  }
+
+  @media (max-width: 768px) {
+    .post-header {
+      padding: var(--spacing-xl) 0 var(--spacing-md);
+    }
+
+    .featured-image {
+      margin-bottom: var(--spacing-xl);
+    }
+
+    .post-content {
+      padding-bottom: var(--spacing-xl);
+    }
+
+    .content {
+      font-size: 1rem;
+    }
+
+    .content :global(h2) {
+      font-size: 1.5rem;
+    }
+
+    .content :global(h3) {
+      font-size: 1.25rem;
+    }
+  }
+</style>

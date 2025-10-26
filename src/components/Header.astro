@@ -1,0 +1,207 @@
+---
+import { supabase } from '../lib/supabase';
+
+const { data: categories } = await supabase
+  .from('categories')
+  .select('name, slug')
+  .order('name');
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="header">
+  <nav class="container">
+    <div class="nav-content">
+      <a href="/" class="logo">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 2C8.268 2 2 8.268 2 16s6.268 14 14 14 14-6.268 14-14S23.732 2 16 2zm0 4c1.657 0 3 1.343 3 3s-1.343 3-3 3-3-1.343-3-3 1.343-3 3-3zm6 18H10v-2c0-2 4-3.1 6-3.1s6 1.1 6 3.1v2z" fill="currentColor"/>
+        </svg>
+        <span>Wellness Hub</span>
+      </a>
+
+      <button class="mobile-toggle" aria-label="Toggle menu">
+        <svg class="menu-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+        <svg class="close-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+
+      <ul class="nav-links">
+        <li>
+          <a href="/" class={currentPath === '/' ? 'active' : ''}>Home</a>
+        </li>
+        {categories?.map(category => (
+          <li>
+            <a
+              href={`/category/${category.slug}`}
+              class={currentPath.includes(`/category/${category.slug}`) ? 'active' : ''}
+            >
+              {category.name}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </nav>
+</header>
+
+<style>
+  .header {
+    background-color: var(--color-background);
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.95);
+  }
+
+  .nav-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-md) 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--color-primary);
+    transition: var(--transition);
+  }
+
+  .logo:hover {
+    color: var(--color-primary-dark);
+  }
+
+  .logo svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mobile-toggle {
+    display: none;
+    background: none;
+    padding: var(--spacing-xs);
+    color: var(--color-text);
+  }
+
+  .close-icon {
+    display: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: var(--spacing-lg);
+    list-style: none;
+    align-items: center;
+  }
+
+  .nav-links a {
+    color: var(--color-text);
+    font-weight: 500;
+    font-size: 0.95rem;
+    padding: var(--spacing-xs) 0;
+    position: relative;
+    transition: var(--transition);
+  }
+
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background-color: var(--color-primary);
+    transition: var(--transition);
+  }
+
+  .nav-links a:hover,
+  .nav-links a.active {
+    color: var(--color-primary);
+  }
+
+  .nav-links a:hover::after,
+  .nav-links a.active::after {
+    width: 100%;
+  }
+
+  @media (max-width: 768px) {
+    .mobile-toggle {
+      display: block;
+    }
+
+    .nav-links {
+      position: fixed;
+      top: 73px;
+      left: 0;
+      right: 0;
+      background-color: var(--color-background);
+      flex-direction: column;
+      gap: 0;
+      padding: var(--spacing-md);
+      border-bottom: 1px solid var(--color-border);
+      transform: translateY(-100%);
+      opacity: 0;
+      visibility: hidden;
+      transition: var(--transition);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .nav-links.open {
+      transform: translateY(0);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .nav-links li {
+      width: 100%;
+    }
+
+    .nav-links a {
+      display: block;
+      padding: var(--spacing-md);
+      border-bottom: 1px solid var(--color-border);
+    }
+
+    .nav-links a::after {
+      display: none;
+    }
+
+    .mobile-toggle.open .menu-icon {
+      display: none;
+    }
+
+    .mobile-toggle.open .close-icon {
+      display: block;
+    }
+  }
+</style>
+
+<script>
+  const toggle = document.querySelector('.mobile-toggle');
+  const navLinks = document.querySelector('.nav-links');
+
+  toggle?.addEventListener('click', () => {
+    toggle.classList.toggle('open');
+    navLinks?.classList.toggle('open');
+  });
+
+  const links = document.querySelectorAll('.nav-links a');
+  links.forEach(link => {
+    link.addEventListener('click', () => {
+      toggle?.classList.remove('open');
+      navLinks?.classList.remove('open');
+    });
+  });
+</script>
